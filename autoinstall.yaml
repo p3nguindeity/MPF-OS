@@ -1,0 +1,63 @@
+#cloud-config
+autoinstall:
+  version: 1
+
+  # --- INTERACTIVE SECTIONS ---
+  interactive-sections:
+    - network
+
+  # --- HARDCODED SETTINGS ---
+  locale: "en_US.UTF-8"
+  keyboard:
+    layout: us
+  timezone: "America/Detroit"
+
+  # --- IDENTITY BLOCK ---
+  identity:
+    hostname: "mpfpc"
+    username: "mpf"
+    realname: "MPF User"
+    # password = "pinball"
+    password: "$6$zbCUnRUp1eF7Y4Ul$i4gVnN4jq9N2fDwap6tZV2tDUXFdkHBc2w2Z/XtjvZLnc7aYJ3jRdwxRxov6uTRhXsG84VMfDbuL5Hb8eBeH9/"
+
+  # --- SSH BLOCK ---
+  ssh:
+    install-server: false
+
+  # --- STORAGE BLOCK ---
+  storage:
+    layout:
+      name: direct
+
+  # --- UPDATES ---
+  updates: all
+
+  # --- LATE COMMANDS ---
+  # This section copies the setup script from the USB (/cdrom)
+  # and creates the service to run it on first boot.
+  late-commands:
+    # 1. Copy the script from the USB drive
+    - cp /cdrom/post-install-setup.sh /target/usr/local/sbin/post-install-setup.sh
+    - chmod +x /target/usr/local/sbin/post-install-setup.sh
+
+    # 2. Create the systemd service file
+    - |
+      cat <<EOF > /target/etc/systemd/system/post-install-setup.service
+      [Unit]
+      Description=Post-Install Setup
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/sbin/post-install-setup.sh
+      StandardOutput=journal
+      StandardError=journal
+
+      [Install]
+      WantedBy=multi-user.target
+      EOF
+
+    # 3. Enable the service
+    - curtin in-target -- systemctl enable post-install-setup.service
+
