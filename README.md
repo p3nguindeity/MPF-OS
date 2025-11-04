@@ -1,0 +1,1 @@
+Copy both files to the root of an xubuntu minimal install drive. You MUST connect network when prompted in the installer. After install the machine will reboot and appear hung, but this is actually background updates. while background processing is happening the machine will appear to be idle, buit everything is happening in the background. Machine password is "pinball"
